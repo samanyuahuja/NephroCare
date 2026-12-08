@@ -120,13 +120,15 @@ export class PDFGenerator {
   }
 
   private addKeyValuePair(key: string, value: string | number, color?: string) {
-    this.checkPageBreak(14);
     const valueX = this.margin + 68;
+    this.doc.setFontSize(10);
+    this.doc.setFont('helvetica', 'bold');
     const keyLines = this.doc.splitTextToSize(`${key}:`, 60) as string[];
+    this.doc.setFont('helvetica', 'normal');
     const valueLines = this.doc.splitTextToSize(String(value), this.pageWidth - valueX - this.margin) as string[];
     const lineCount = Math.max(keyLines.length, valueLines.length);
+    this.checkPageBreak(Math.max(14, lineCount * 5 + 2));
 
-    this.doc.setFontSize(10);
     this.doc.setFont('helvetica', 'bold');
     this.doc.setTextColor(31, 41, 55);
     this.doc.text(keyLines, this.margin, this.currentY);
