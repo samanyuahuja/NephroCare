@@ -45,6 +45,13 @@ const formatPdfDate = (value: string | Date | null | undefined): string => {
     : parsed.toLocaleDateString();
 };
 
+const formatRiskScore = (value: number | null): string => {
+  if (value === null || !Number.isFinite(value) || value < 0 || value > 1) {
+    return 'Unavailable';
+  }
+  return `${(value * 100).toFixed(1)}%`;
+};
+
 export class PDFGenerator {
   private doc: jsPDF;
   private pageHeight: number;
@@ -134,7 +141,7 @@ export class PDFGenerator {
     this.currentY += lineCount * 5 + 2;
   }
 
-  private addRiskBox(riskScore: number, riskLevel: string) {
+  private addRiskBox(riskScore: string, riskLevel: string) {
     const boxWidth = 60;
     const boxHeight = 25;
     const boxX = this.pageWidth - this.margin - boxWidth;
@@ -161,7 +168,7 @@ export class PDFGenerator {
     this.doc.text('Risk Score', boxX + boxWidth/2, this.currentY + 3, { align: 'center' });
     
     this.doc.setFontSize(16);
-    this.doc.text(`${(riskScore * 100).toFixed(1)}%`, boxX + boxWidth/2, this.currentY + 10, { align: 'center' });
+    this.doc.text(riskScore, boxX + boxWidth/2, this.currentY + 10, { align: 'center' });
     
     this.doc.setFontSize(10);
     this.doc.text(riskLevel, boxX + boxWidth/2, this.currentY + 16, { align: 'center' });
@@ -349,7 +356,7 @@ export class PDFGenerator {
   }
 
   async generateAssessmentReport(assessment: CKDAssessment): Promise<void> {
-    const riskScore = assessment.riskScore || 0;
+    const riskScore = formatRiskScore(assessment.riskScore);
     const riskLevel = assessment.riskLevel?.trim() || 'Risk unavailable';
     
     this.addHeader('Preliminary CKD Screening Report', `Patient: ${assessment.patientName}`);
@@ -501,7 +508,7 @@ export class PDFGenerator {
     this.addKeyValuePair('Brief Created', formatPdfDate(dietPlan.createdAt));
     if (assessment) {
       this.addKeyValuePair('Assessment Date', formatPdfDate(assessment.createdAt));
-      this.addKeyValuePair('Screening Estimate', `${((assessment.riskScore || 0) * 100).toFixed(1)}%`);
+      this.addKeyValuePair('Screening Estimate', formatRiskScore(assessment.riskScore));
     }
 
     this.currentY += 3;
