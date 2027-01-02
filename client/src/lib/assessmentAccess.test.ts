@@ -19,3 +19,12 @@ test("stored report IDs keep the last valid occurrence of each ID", (context) =>
   });
   assert.deepEqual(getStoredAssessmentIds(), [2, 7, 8]);
 });
+
+test("stored report IDs retain only the newest 100 entries", (context) => {
+  const ids = Array.from({ length: 102 }, (_, index) => index + 1);
+  replaceGlobal(context, "window", {});
+  replaceGlobal(context, "localStorage", {
+    getItem: () => JSON.stringify(ids),
+  });
+  assert.deepEqual(getStoredAssessmentIds(), ids.slice(2));
+});
