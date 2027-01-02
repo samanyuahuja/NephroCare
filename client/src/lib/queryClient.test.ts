@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { apiRequest } from "./queryClient.ts";
+import { QueryClient } from "@tanstack/react-query";
+import { apiRequest, getQueryFn } from "./queryClient.ts";
 
 const respond: typeof globalThis.fetch = async () => new Response();
 
@@ -41,4 +42,21 @@ test("API errors include response text or fall back to the HTTP status text", as
   }), 1);
   await assert.rejects(apiRequest("POST", "/example"), { message: "422: Invalid request" });
   await assert.rejects(apiRequest("GET", "/example"), { message: "503: Service Unavailable" });
+});
+
+test("queries return null for a 401 only when the caller opts in", async (context) => {
+  context.mock.method(globalThis, "fetch", async () => new Response("Sign in required", {
+    status: 401,
+  }));
+  const client = new QueryClient();
+  const queryKey = ["/example"];
+  assert.equal(await client.fetchQuery({
+    queryKey,
+    queryFn: getQueryFn({ on401: "returnNull" }),
+  }), null);
+  await assert.rejects(client.fetchQuery({
+    queryKey,
+    queryFn: getQueryFn({ on401: "throw" }),
+    retry: false,
+  }), { message: "401: Sign in required" });
 });
